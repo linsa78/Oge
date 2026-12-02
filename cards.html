@@ -20,14 +20,22 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Montserrat',sa
 .stats b.good{color:var(--good)}
 .stats b.bad{color:var(--bad)}
 .stage{height:calc(100dvh - 130px);height:calc(100vh - 130px);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px 100px;position:relative;touch-action:none;overflow:hidden}
-.card{width:min(100%,360px);min-height:260px;margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px 22px;display:flex;flex-direction:column;justify-content:center;position:relative;user-select:none;box-shadow:0 20px 50px #0006;transition:transform .15s ease, opacity .15s ease;will-change:transform}
+.card{width:min(100%,360px);min-height:280px;margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px 22px 20px;display:flex;flex-direction:column;justify-content:center;position:relative;user-select:none;box-shadow:0 20px 50px #0006;transition:transform .15s ease, opacity .15s ease;will-change:transform}
 .card.dragging{transition:none}
 .card .label{font-size:10px;letter-spacing:1.4px;color:var(--accent);margin-bottom:14px;font-weight:700}
 .card .q{font-size:18px;line-height:1.45;font-weight:600}
 .card .a{font-size:16px;line-height:1.5;color:#d4e0c4;margin-top:12px;display:none}
 .card.show-a .a{display:block}
 .card.show-a .q{opacity:.55;font-size:14px}
-.card .hint{position:absolute;bottom:16px;left:0;right:0;text-align:center;font-size:10px;color:var(--muted)}
+.card .flip-btn{
+  margin-top:18px;align-self:center;
+  background:#1e2418;border:1px solid #3a4a2a;color:var(--accent);
+  border-radius:12px;padding:12px 18px;font-size:13px;font-weight:700;
+  cursor:pointer;letter-spacing:.2px;
+}
+.card .flip-btn:active{transform:scale(.98)}
+.card.show-a .flip-btn{border-color:#4a4a3a;color:#c8c6cf;background:#222329}
+.card .swipe-hint{margin-top:10px;text-align:center;font-size:10px;color:var(--muted)}
 .stamp{position:absolute;top:18px;font-size:13px;font-weight:800;letter-spacing:1px;padding:6px 12px;border-radius:8px;border:2px solid;opacity:0;transform:rotate(-12deg)}
 .stamp.know{left:16px;color:var(--good);border-color:var(--good)}
 .stamp.dont{right:16px;color:var(--bad);border-color:var(--bad);transform:rotate(12deg)}
@@ -63,7 +71,8 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Montserrat',sa
     <div class="label" id="label">ВОПРОС</div>
     <div class="q" id="q"></div>
     <div class="a" id="a"></div>
-    <div class="hint" id="hint">Нажми, чтобы открыть ответ · свайп → / ←</div>
+    <button type="button" class="flip-btn" id="flipBtn">Показать ответ</button>
+    <div class="swipe-hint" id="swipeHint">Свайп вправо — знаю · влево — не знаю</div>
   </div>
 </main>
 <div class="bottom">
@@ -76,15 +85,16 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Montserrat',sa
   const deck=(window.CARDS||[]).slice();
   for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
   let i=0,know=0,dont=0,showA=false;
-  const card=document.getElementById('card'),qEl=document.getElementById('q'),aEl=document.getElementById('a'),label=document.getElementById('label'),hint=document.getElementById('hint'),bar=document.getElementById('bar'),knowN=document.getElementById('knowN'),dontN=document.getElementById('dontN'),stage=document.getElementById('stage');
+  const card=document.getElementById('card'),qEl=document.getElementById('q'),aEl=document.getElementById('a'),label=document.getElementById('label'),flipBtn=document.getElementById('flipBtn'),swipeHint=document.getElementById('swipeHint'),bar=document.getElementById('bar'),knowN=document.getElementById('knowN'),dontN=document.getElementById('dontN'),stage=document.getElementById('stage');
   function updateBar(){bar.style.width=((i)/(deck.length||1)*100)+'%';knowN.textContent=know;dontN.textContent=dont}
   function showCard(){
     if(i>=deck.length){stage.innerHTML=`<div class="empty-state"><h2>Готово!</h2><p>Знаю: <b style="color:var(--good)">${know}</b><br>Не знаю: <b style="color:var(--bad)">${dont}</b></p><button type="button" id="again">Ещё раз</button></div>`;document.getElementById('again').onclick=()=>location.reload();document.querySelector('.bottom').style.display='none';bar.style.width='100%';return}
-    const item=deck[i];showA=false;card.classList.remove('show-a','know-hint','dont-hint','dragging');card.style.transform='';card.style.opacity='1';label.textContent='ВОПРОС '+(i+1)+' / '+deck.length;qEl.textContent=item.q;aEl.textContent=item.a;hint.textContent='Нажми — ответ · свайп → знаю · ← не знаю';updateBar();
+    const item=deck[i];showA=false;card.classList.remove('show-a','know-hint','dont-hint','dragging');card.style.transform='';card.style.opacity='1';label.textContent='ВОПРОС '+(i+1)+' / '+deck.length;qEl.textContent=item.q;aEl.textContent=item.a;flipBtn.textContent='Показать ответ';swipeHint.textContent='Свайп вправо — знаю · влево — не знаю';updateBar();
   }
-  function flip(){if(i>=deck.length)return;showA=!showA;card.classList.toggle('show-a',showA);label.textContent=showA?'ОТВЕТ':'ВОПРОС '+(i+1)+' / '+deck.length}
+  function flip(){if(i>=deck.length)return;showA=!showA;card.classList.toggle('show-a',showA);label.textContent=showA?'ОТВЕТ':'ВОПРОС '+(i+1)+' / '+deck.length;flipBtn.textContent=showA?'Скрыть ответ':'Показать ответ'}
   function answer(knew){if(i>=deck.length)return;if(knew)know++;else dont++;const dir=knew?1:-1;card.style.transition='transform .25s ease, opacity .25s ease';card.style.transform=`translateX(${dir*120}%) rotate(${dir*12}deg)`;card.style.opacity='0';setTimeout(()=>{i++;showCard()},260)}
-  card.addEventListener('click',e=>{if(e.target.closest('.stamp'))return;flip()});
+  flipBtn.addEventListener('click',e=>{e.stopPropagation();flip()});
+  card.addEventListener('click',e=>{if(e.target.closest('.stamp')||e.target.closest('.flip-btn'))return;flip()});
   document.getElementById('knowBtn').onclick=()=>answer(true);
   document.getElementById('dontBtn').onclick=()=>answer(false);
   document.getElementById('backBtn').onclick=()=>{location.href='index.html'};
